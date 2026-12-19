@@ -31,11 +31,8 @@ jobs:
           distribution: temurin
           cache: maven
 
-      - name: Make Maven wrapper executable
-        run: chmod +x mvnw
-
       - name: Build and run tests
-        run: ./mvnw --batch-mode --no-transfer-progress clean verify
+        run: mvn --batch-mode --no-transfer-progress clean verify
 
       - name: Validate Docker Compose
         run: docker compose config --quiet
