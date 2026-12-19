@@ -82,3 +82,48 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/url-shortener:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/url-shortener:${{ github.sha }}
+
+
+  dast:
+    name: DAST - OWASP ZAP
+    needs: [build-and-test, sast]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Start application
+        run: docker compose up --build -d
+        env:
+          DB_NAME: urlshortener
+          DB_USERNAME: postgres
+          DB_PASSWORD: devpassword
+          DB_PORT: 5432
+
+      - name: Wait for API
+        run: |
+          curl --fail --retry 30 --retry-connrefused \
+            --retry-delay 2 --retry-max-time 90 \
+            http://localhost:8080/actuator/health
+
+      - name: Run OWASP ZAP baseline scan
+        run: |
+          docker run --network host \
+            -v "${{ github.workspace }}:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+            -t http://localhost:8080 \
+            -I \
+            -r zap-report.html
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-security-report
+          path: zap-report.html
+
+      - name: Stop application
+        if: always()
+        run: docker compose down
