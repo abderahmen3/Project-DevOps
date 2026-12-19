@@ -35,20 +35,20 @@ stack.
 
 ## Technology Stack
 
-  Area                     Technologies
-  ------------------------ ----------------------------
-  Backend                  Java 17, Spring Boot
-  Build                    Maven
-  Database                 PostgreSQL 17
-  Containerization         Docker, Docker Compose
-  CI/CD                    GitHub Actions
-  Image registry           Docker Hub
-  Orchestration            Kubernetes, Minikube
-  Metrics and dashboards   Prometheus, Grafana
-  Distributed tracing      Micrometer Tracing, Zipkin
-  Structured logging       Logback JSON Encoder
-  Static analysis          Semgrep
-  Dynamic analysis         OWASP ZAP
+| Area | Technologies |
+|---|---|
+| Backend | Java 17, Spring Boot |
+| Build | Maven |
+| Database | PostgreSQL 17 |
+| Containerization | Docker, Docker Compose |
+| CI/CD | GitHub Actions |
+| Image registry | Docker Hub |
+| Orchestration | Kubernetes, Minikube |
+| Metrics and dashboards | Prometheus, Grafana |
+| Distributed tracing | Micrometer Tracing, Zipkin |
+| Structured logging | Logback JSON Encoder |
+| Static analysis | Semgrep |
+| Dynamic analysis | OWASP ZAP |
 
 ## Prerequisites
 
@@ -337,9 +337,21 @@ The application exposes Prometheus metrics through Spring Boot Actuator:
 http://localhost:8080/actuator/prometheus
 ```
 
-Prometheus is configured to scrape the API service. Grafana uses
-Prometheus as its data source to display application and JVM metrics,
-including request activity, response times, heap memory, and CPU usage.
+Prometheus is configured to scrape the API service. Grafana does not
+provision its Prometheus datasource automatically. After opening
+Grafana, add a Prometheus datasource manually with this URL:
+
+``` text
+http://prometheus:9090
+```
+
+Use `prometheus` because the Grafana and Prometheus containers share
+the Docker Compose network. The URL `http://localhost:9090` is only
+reachable from the host, not from the Grafana container.
+
+After adding the datasource, Grafana can display application and JVM
+metrics, including request activity, response times, heap memory, and
+CPU usage.
 
 Structured application logs are emitted in JSON format. Zipkin provides
 a UI for inspecting distributed traces.
