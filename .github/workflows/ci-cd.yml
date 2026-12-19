@@ -137,7 +137,7 @@ jobs:
             zap-baseline.py \
             -t "$DAST_TARGET" \
             -I \
-            -r /zap/wrk/zap-report.html
+            -r zap-report.html
 
           test -s zap-reports/zap-report.html
 
