@@ -104,8 +104,13 @@ jobs:
       - name: Wait for API
         run: |
           curl --fail --retry 30 --retry-connrefused \
+            --retry-all-errors \
             --retry-delay 2 --retry-max-time 90 \
             http://localhost:8080/actuator/health
+
+      - name: Show application logs on failure
+        if: failure()
+        run: docker compose logs api db
 
       - name: Run OWASP ZAP baseline scan
         run: |
