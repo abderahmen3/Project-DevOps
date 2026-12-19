@@ -112,7 +112,22 @@ jobs:
         if: failure()
         run: docker compose logs api db
 
-      
+      - name: Exercise URL Shortener API
+        run: |
+          response="$(curl --fail --silent --show-error \
+            --request POST \
+            --header "Content-Type: application/json" \
+            --data '{"originalUrl":"https://example.com/dast-check"}' \
+            http://localhost:8080/api/urls)"
+
+          short_code="$(printf '%s' "$response" |
+            python3 -c 'import json, sys; print(json.load(sys.stdin)["shortCode"])')"
+
+          curl --fail --silent --show-error \
+            "http://localhost:8080/api/urls/$short_code"
+
+          echo "DAST_TARGET=http://localhost:8080/api/urls/$short_code" >> "$GITHUB_ENV"
+
       - name: Run OWASP ZAP baseline scan
         run: |
           mkdir -p zap-reports
@@ -123,12 +138,11 @@ jobs:
             -v "${{ github.workspace }}/zap-reports:/zap/wrk/:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py \
-            -t http://localhost:8080/actuator/health \
+            -t "$DAST_TARGET" \
             -I \
-            -r zap-report.html
+            -r /zap/wrk/zap-report.html
 
           test -s zap-reports/zap-report.html
-
 
       - name: Upload ZAP report
         if: always()
